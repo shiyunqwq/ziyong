@@ -20,11 +20,13 @@ jobs:
         with:
           channel: 'stable'
 
-      - name: Clean author local paths
+      - name: Clean local paths and upgrade AGP/Gradle
         run: |
           rm -f android/local.properties .flutter-plugins .flutter-plugins-dependencies
           FLUTTER_DIR="$(dirname "$(dirname "$(readlink -f "$(which flutter)")")")"
           sed -i "s|/vol1/@appshare/octop-native/data/.octop/agents/alan/flutter-sdk|$FLUTTER_DIR|g" android/settings.gradle
+          sed -i 's/8\.1\.0/8.7.3/g' android/settings.gradle android/build.gradle 2>/dev/null || true
+          sed -i 's|gradle-[0-9.]*-all\.zip|gradle-8.9-all.zip|g; s|gradle-[0-9.]*-bin\.zip|gradle-8.9-bin.zip|g' android/gradle/wrapper/gradle-wrapper.properties 2>/dev/null || true
 
       - name: Install dependencies
         run: flutter pub get
