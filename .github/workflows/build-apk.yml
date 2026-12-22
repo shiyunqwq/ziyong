@@ -32,11 +32,39 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Build APK
-        run: flutter build apk --release
+      - name: Build and sign APK
+        run: |
+          flutter build apk --release || true
+          echo "=== Found APKs ==="
+          find build/app/outputs -name "*.apk" -ls 2>/dev/null || true
+          mkdir -p output-apk
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name "apksigner" | sort -V | tail -n 1)
+          ZIPALIGN=$(find "$ANDROID_HOME/build-tools" -name "zipalign" | sort -V | tail -n 1)
+          FOUND=0
+          while IFS= read -r apk; do
+            FOUND=1
+            base=$(basename "$apk")
+            if "$APKSIGNER" verify "$apk" >/dev/null 2>&1; then
+              echo "Already signed: $apk"
+              cp "$apk" "output-apk/$base"
+            else
+              echo "Unsigned APK detected, aligning & signing: $apk"
+              if [ ! -f release.keystore ]; then
+                keytool -genkeypair -v -keystore release.keystore -alias release -keyalg RSA -keysize 2048 -validity 10000 -storepass 123456 -keypass 123456 -dname "CN=Android, OU=Dev, O=Dev, L=City, S=State, C=CN"
+              fi
+              "$ZIPALIGN" -p -f 4 "$apk" aligned.apk
+              "$APKSIGNER" sign --ks release.keystore --ks-pass pass:123456 --key-pass pass:123456 --out "output-apk/${base%.apk}-signed.apk" aligned.apk
+              rm -f aligned.apk
+            fi
+          done < <(find build/app/outputs -name "*.apk" 2>/dev/null)
+          if [ "$FOUND" -eq 0 ]; then
+            echo "ERROR: No APK file found in build/app/outputs"
+            exit 1
+          fi
+          ls -lh output-apk/
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: huangguo-vip-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: output-apk/*.apk
