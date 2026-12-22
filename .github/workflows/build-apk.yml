@@ -32,11 +32,11 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Build and sign APK
+     - name: Build and sign APK
         run: |
           flutter build apk --release || true
           echo "=== Found APKs ==="
-          find build/app/outputs -name "*.apk" -ls 2>/dev/null || true
+          find . -name "*.apk" -ls 2>/dev/null || true
           mkdir -p output-apk
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name "apksigner" | sort -V | tail -n 1)
           ZIPALIGN=$(find "$ANDROID_HOME/build-tools" -name "zipalign" | sort -V | tail -n 1)
@@ -56,9 +56,9 @@ jobs:
               "$APKSIGNER" sign --ks release.keystore --ks-pass pass:123456 --key-pass pass:123456 --out "output-apk/${base%.apk}-signed.apk" aligned.apk
               rm -f aligned.apk
             fi
-          done < <(find build/app/outputs -name "*.apk" 2>/dev/null)
+          done < <(find . -path "*/outputs/*" -name "*.apk" 2>/dev/null)
           if [ "$FOUND" -eq 0 ]; then
-            echo "ERROR: No APK file found in build/app/outputs"
+            echo "ERROR: No APK file found under any outputs directory"
             exit 1
           fi
           ls -lh output-apk/
