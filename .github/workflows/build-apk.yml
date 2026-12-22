@@ -5,7 +5,6 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
-
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -20,6 +19,12 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
+
+      - name: Clean author local paths
+        run: |
+          rm -f android/local.properties .flutter-plugins .flutter-plugins-dependencies
+          FLUTTER_DIR="$(dirname "$(dirname "$(readlink -f "$(which flutter)")")")"
+          sed -i "s|/vol1/@appshare/octop-native/data/.octop/agents/alan/flutter-sdk|$FLUTTER_DIR|g" android/settings.gradle
 
       - name: Install dependencies
         run: flutter pub get
