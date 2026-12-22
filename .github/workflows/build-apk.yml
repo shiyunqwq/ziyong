@@ -32,7 +32,7 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-     - name: Build and sign APK
+      - name: Build and sign APK
         run: |
           flutter build apk --release || true
           echo "=== Found APKs ==="
